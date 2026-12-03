@@ -573,13 +573,19 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .backbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 @media (hover:hover){.backbtn:hover{border-color:var(--c);color:var(--c)}}
 .crumb .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surface);overflow-x:auto;scrollbar-width:none}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:8px;font:inherit;font-size:.9rem;color:var(--muted);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:600}
 .dash{display:grid;gap:12px}
 .dash h2{font-size:clamp(1.6rem,3.6vw,2.3rem);font-weight:800;letter-spacing:-.02em;color:var(--c)}
 .dash .examtxt{color:var(--muted);max-width:75ch;margin:0}
-.dash .prog{margin-top:8px}
+.pbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.pbar strong{color:var(--c);font-weight:600}
+.pb-track{flex:0 1 160px;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.pb-track span{display:block;height:100%;background:var(--c);border-radius:4px}
 .tgrp{margin:20px 0 0;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
-.mcard{display:block;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;text-decoration:none;color:var(--fg)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.mcard{display:block;width:100%;padding:0;font:inherit;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;text-decoration:none;color:var(--fg)}
 .mh{display:flex;align-items:center;gap:10px;width:100%;padding:15px 16px;border:0;background:none;color:var(--fg);font:inherit;font-weight:650;font-size:1rem;text-align:left;cursor:pointer}
 .mh .ico{color:var(--c)}.mh .t{flex:1}.mh .n{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);font-weight:400}
 .mh .go{color:var(--muted);transition:transform .15s}
@@ -589,6 +595,7 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 @media (pointer:coarse){.msub{padding:11px 10px;font-size:.95rem}.mh{padding:17px 16px}}
 .plain{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 26px}
 .plain h3{margin:0 0 12px}
+.pdfs{margin:18px 0 0;color:var(--muted)}.pdfs a{color:var(--c);font-weight:600}
 .tiplist{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.55}
 @media (max-width:1024px),(pointer:coarse){.crumb{position:sticky;top:var(--hh,56px);z-index:6;background:var(--bg);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}}
 @media (max-width:640px){.mgrid{grid-template-columns:minmax(0,1fr)}.shell{padding-top:14px}}
@@ -734,10 +741,10 @@ function navOf(c){
     {items:[{k:'home',label:'Overview',ico:'check'}]},
     {group:'Learn',items:[
       ...(has('sl')?[{k:'sl',label:'Slides',n:cnt('sl'),ico:'star',sub:sub('sl','slch:',slChs)}]:[]),
-      {k:'sum',label:'Full notes',n:cnt('sum'),ico:'def',sub:sub('sum','ch:',chs)},
-      ...(has('mod')?[{k:'mod',label:'Models & lists',n:cnt('mod'),ico:'mod'}]:[]),
+      {k:'sum',label:'Notes',n:cnt('sum'),ico:'def',sub:sub('sum','ch:',chs)},
+      ...(has('mod')?[{k:'mod',label:'Models & lists',n:cnt('mod'),ico:'mod',hide:true}]:[]),
       {k:'ex',label:'Examples',n:cnt('ex'),ico:'exm',sub:sub('ex','exch:',chs,'All chapters')},
-      ...(has('wx')?[{k:'wx',label:'Worked examples',n:cnt('wx'),ico:'exm'}]:[]),
+      ...(has('wx')?[{k:'wx',label:'Worked examples',n:cnt('wx'),ico:'exm',hide:true}]:[]),
       ...(has('form')?[{k:'form',label:'Formula sheet',n:cnt('form'),ico:'mod'}]:[]),
     ]},
     {group:'Practice',items:[
@@ -747,35 +754,28 @@ function navOf(c){
     ]},
     {group:'Exam prep',items:[
       ...(has('sheet')?[{k:'sheet',label:'Last-minute sheet',n:cnt('sheet'),ico:'bulb'}]:[]),
-      ...((c.tips||[]).length?[{k:'tips',label:'Exam tips',n:c.tips.length,ico:'bulb'}]:[]),
-      {href:PDF_BASE+c.code.toLowerCase()+'-summary-short.pdf',label:'Summary PDF (short)',ico:'def'},
-      {href:PDF_BASE+c.code.toLowerCase()+'-summary.pdf',label:'Summary PDF (full)',ico:'def'},
+      ...((c.tips||[]).length?[{k:'tips',label:'Exam tips',n:c.tips.length,ico:'bulb',hide:true}]:[]),
+      {href:PDF_BASE+c.code.toLowerCase()+'-summary-short.pdf',label:'Summary (PDF)',ico:'def'},
     ]},
   ];
 }
 function renderTips(c,view){
-  view.innerHTML=`<article class="plain"><h3>Exam tips</h3><ul class="tiplist">${(c.tips||[]).map(t=>`<li>${t}</li>`).join('')}</ul></article>`;
+  view.innerHTML=`<article class="plain"><h3>Exam tips</h3><ul class="tiplist">${(c.tips||[]).map(t=>`<li>${t}</li>`).join('')}</ul><p class="pdfs">Summary as PDF: <a href="${PDF_BASE+c.code.toLowerCase()}-summary-short.pdf" target="_blank" rel="noopener">short</a> · <a href="${PDF_BASE+c.code.toLowerCase()}-summary.pdf" target="_blank" rel="noopener">full</a></p></article>`;
 }
 function renderHome(c,view){
   const s=stats(c), bar=(v,t)=>`<span class="bar"><span style="width:${t?Math.round(100*v/t):0}%"></span></span>`;
   let id=0; const SUBS={}; window.__NAVSUB=SUBS;
   const card=it=>{
     if(it.href) return `<a class="mcard" href="${it.href}" target="_blank" rel="noopener"><span class="mh">${ICO(it.ico)}<span class="t">${esc(it.label)}</span><span class="n">PDF</span></span></a>`;
-    const subs=(it.sub||[]).map(x=>{const k='s'+(id++); SUBS[k]=x; return `<button class="msub" data-sub="${k}">${esc(x.label)}</button>`}).join('');
-    return `<div class="mcard${subs?' big':''}"><button class="mh" data-nav="${it.k}">${ICO(it.ico)}<span class="t">${esc(it.label)}</span>${it.n?`<span class="n">${it.n}</span>`:''}<span class="go" aria-hidden="true">→</span></button>${subs?`<div class="msubs">${subs}</div>`:''}</div>`;
+    return `<button class="mcard" data-nav="${it.k}"><span class="mh">${ICO(it.ico)}<span class="t">${esc(it.label)}</span>${it.n?`<span class="n">${it.n}</span>`:''}<span class="go" aria-hidden="true">→</span></span></button>`;
   };
   view.innerHTML=`
     <section class="dash">
+      <div class="pbar" aria-label="Progress"><span class="pb-l">Exam ready <strong>${s.total}%</strong></span><span class="pb-track"><span style="width:${s.total}%"></span></span><span class="pb-d">Notes ${s.ch}/${c.chapters.length} · Questions ${s.made}/${c.questions.length} · Flashcards ${s.fc}/${c.flashcards.length}</span></div>
       <div class="eyebrow">${esc(c.code)} · ${examLine(c.code)}</div>
       <h2>${esc(c.course)}</h2>
       <p class="examtxt">${esc(c.exam||'')}.</p>
-      <div class="prog" aria-label="Progress">
-        <div class="pstat"><span class="pl">${ICO('def')}Notes</span><strong>${s.ch}/${c.chapters.length}</strong><small>chapters learned</small>${bar(s.ch,c.chapters.length)}</div>
-        <div class="pstat"><span class="pl">${ICO('exa')}Practice questions</span><strong>${s.made}/${c.questions.length}</strong><small>answered${s.made?` · ${Math.round(100*s.ok/s.made)}% correct`:''}</small>${bar(s.ok,c.questions.length)}</div>
-        <div class="pstat"><span class="pl">${ICO('star')}Flashcards</span><strong>${s.fc}/${c.flashcards.length}</strong><small>known</small>${bar(s.fc,c.flashcards.length)}</div>
-        <div class="pstat total"><span class="pl">${ICO('check')}Exam ready</span><strong>${s.total}%</strong><small>average of the three</small>${bar(s.total,100)}</div>
-      </div>
-      ${navOf(c).filter(g=>g.group).map(g=>`<h3 class="tgrp">${esc(g.group)}</h3><div class="mgrid">${g.items.map(card).join('')}</div>`).join('')}
+      ${navOf(c).filter(g=>g.group).map(g=>`<h3 class="tgrp">${esc(g.group)}</h3><div class="mgrid">${g.items.filter(i=>!i.hide).map(card).join('')}</div>`).join('')}
     </section>`;
 }
 function render(){
@@ -788,7 +788,7 @@ function render(){
   app.className='wrap course'; app.dataset.course=c.code; app.dataset.mode=state.mode;
   const here=navOf(c).flatMap(g=>g.items.map(i=>({...i,group:g.group}))).find(i=>i.k===state.mode)||{label:'Overview'};
   app.innerHTML=`<div class="shell">
-    ${state.mode==='home'?'':`<div class="crumb"><button class="backbtn" data-nav="home">← Overview</button><span class="path">${here.group?esc(here.group)+' › ':''}<strong>${esc(here.label)}</strong></span></div>`}
+    ${state.mode==='home'?'':`<div class="crumb"><button class="backbtn" data-nav="home">← Overview</button>${(()=>{const FAM={sum:['sum','mod'],mod:['sum','mod'],ex:['ex','wx'],wx:['ex','wx'],sheet:['sheet','tips'],tips:['sheet','tips']}[state.mode]; const all=navOf(c).flatMap(g=>g.items); const sib=(FAM||[]).map(k=>all.find(i=>i.k===k)).filter(Boolean); return sib.length>1?`<span class="seg">${sib.map(i=>`<button data-nav="${i.k}" aria-pressed="${i.k===state.mode}">${esc(i.label)}</button>`).join('')}</span>`:`<span class="path"><strong>${esc(here.label)}</strong></span>`})()}</div>`}
     <section id="view"></section>
     <p class="foot">Summarised from the Canvas slides, practice material and course outlines. For personal use only. When in doubt, the slides and the book take precedence.</p>
   </div>`;
