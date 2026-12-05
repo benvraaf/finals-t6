@@ -610,6 +610,14 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .lecs button[aria-current="true"]{background:#111;border-color:#111;color:#fff}
 @media (hover:hover){.lecs button:hover{border-color:#111}}
 .secbody h2{border-top:0;margin-top:14px;padding-top:0}
+.foldall{display:block;margin:4px 0 10px;border:1px solid #d6d6d6;background:#fff;color:#333;border-radius:8px;padding:6px 11px;font:inherit;font-size:.85rem;cursor:pointer}
+details.fold{border-bottom:1px solid #e6e6e6}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 2px;font-weight:600;cursor:pointer;color:#111}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"";flex:none;width:7px;height:7px;border-right:1.8px solid #555;border-bottom:1.8px solid #555;transform:rotate(-45deg);transition:transform .15s;margin-left:2px}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+details.fold[open]{padding-bottom:10px}
+@media (hover:hover){details.fold>summary:hover{color:var(--c)}}
 .secnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid #ddd}
 .secnav button{border:1px solid #d6d6d6;background:#fff;color:#111;border-radius:8px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left}
 @media (pointer:coarse){.lecs button{padding:9px 12px}.secnav button{padding:11px 14px}}
@@ -800,6 +808,21 @@ function samView(c,view,html,key,title){
       <div class="secbody">${sec?sec.html:''}</div>
       <div class="secnav">${prev?`<button data-sec="${cur-1}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button data-sec="${cur+1}">${esc(next.title)} →</button>`:''}</div>
     </article>`;
+    const body=view.querySelector('.secbody');
+    if(body){
+      [...body.querySelectorAll(':scope > h3')].forEach(h=>{
+        const d=document.createElement('details'); d.className='fold';
+        const su=document.createElement('summary'); su.innerHTML=h.innerHTML; d.appendChild(su);
+        let n=h.nextSibling; while(n&&!(n.nodeType===1&&/^H[23]$/.test(n.tagName))){const x=n.nextSibling; d.appendChild(n); n=x}
+        h.replaceWith(d);
+      });
+      const folds=body.querySelectorAll('details.fold');
+      if(folds.length){
+        const tb=document.createElement('button'); tb.className='foldall'; tb.textContent='Expand all';
+        tb.onclick=()=>{const open=[...folds].some(f=>!f.open); folds.forEach(f=>f.open=open); tb.textContent=open?'Collapse all':'Expand all'};
+        const h2=body.querySelector('h2'); (h2||body.firstChild)&&body.insertBefore(tb,h2?h2.nextSibling:body.firstChild);
+      }
+    }
     if(top){ const l=view.querySelector('.secbody'); if(l) toEl(l) }
   }
   view.onclick=e=>{const b=e.target.closest('[data-sec]'); if(!b) return; cur=+b.dataset.sec; store.set(key,cur); draw(true)};
