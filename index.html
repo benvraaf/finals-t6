@@ -590,6 +590,22 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .pbar strong{color:var(--c);font-weight:600}
 .pb-track{flex:0 1 160px;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
 .pb-track span{display:block;height:100%;background:var(--c);border-radius:4px}
+.brand h1 a{color:inherit;text-decoration:none}
+.pick{padding-top:34px}
+.pickh{font-size:clamp(1.5rem,3.4vw,2.1rem);font-weight:800;letter-spacing:-.02em;margin:0 0 18px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)}.pcard{min-height:0}}
+html.picking #ctabs,html.picking .tutor-fab,html.picking .tutor{display:none!important}
+.pcard{--c:var(--ssi);display:grid;gap:8px;text-align:left;padding:26px 26px 22px;min-height:190px;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:var(--r);background:var(--surface);font:inherit;color:var(--fg);cursor:pointer}
+.pcard[data-course="OM"]{--c:var(--om)}.pcard[data-course="BTMA"]{--c:var(--btma)}.pcard[data-course="SSI"]{--c:var(--ssi)}
+.pcard .pc{font-family:var(--f-mono);font-size:.85rem;font-weight:600;color:var(--c)}
+.pcard .pn{font-size:1.35rem;font-weight:800;line-height:1.25}
+.pcard .pd{color:var(--muted);font-size:.92rem}
+.pcard .pp{display:flex;align-items:center;gap:10px;margin-top:auto;font-size:.8rem;color:var(--muted);white-space:nowrap}
+.pcard .pp .pb-track{flex:1}
+.pcard .pb-track span{background:var(--c)}
+@media (hover:hover){.pcard:hover{border-color:var(--c)}}
+.allc{margin-bottom:6px;justify-self:start}
 .tgrp{margin:20px 0 0;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .mcard{display:flex!important;align-items:center;gap:16px;min-height:104px;padding:20px 22px!important}
@@ -643,7 +659,7 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 
 <header class="top">
   <div class="top-in">
-    <div class="brand"><h1>Finals T6</h1><span class="count" id="countdown"></span><span class="sync local" id="sync" role="status"></span></div>
+    <div class="brand"><h1><a href="#" id="homeLink">Finals T6</a></h1><span class="count" id="countdown"></span><span class="sync local" id="sync" role="status"></span></div>
     <nav class="ctabs" id="ctabs" role="tablist" aria-label="Course"></nav>
   </div>
 </header>
@@ -716,8 +732,8 @@ const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.flo
 })();
 let state = {course: null, mode: store.get('mode2','home')};
 const hash = (location.hash||'').slice(1).toUpperCase();
-state.course = COURSES.find(c=>c.code===hash) ? hash : store.get('course', COURSES[0].code);
-if(!COURSES.find(c=>c.code===state.course)) state.course = COURSES[0].code;
+state.course = COURSES.find(c=>c.code===hash) ? hash : null;
+if(state.course) state.mode='home';
 function doneSet(code){return new Set(store.get('done:'+code,[]))}
 function answers(code){return store.get('qa:'+code,{})}
 function knownSet(code){return new Set(store.get('fck:'+code,[]))}
@@ -734,6 +750,7 @@ function renderTabs(){
   const el=document.getElementById('ctabs');
   el.innerHTML=COURSES.map(c=>`<button class="ctab" role="tab" data-course="${c.code}" aria-selected="${c.code===state.course}" data-go="${c.code}"><span class="dot"></span>${esc(c.code)}<span class="pct">${pct(c)}%</span></button>`).join('');
 }
+document.getElementById('homeLink').addEventListener('click',e=>{e.preventDefault(); state.course=null; try{history.replaceState(null,'',location.pathname)}catch(_){} render(); window.scrollTo({top:0})});
 document.getElementById('ctabs').addEventListener('click',e=>{
   const b=e.target.closest('[data-go]'); if(!b) return;
   state.course=b.dataset.go; store.set('course',state.course); state.mode='home'; store.set('mode2','home');
@@ -842,6 +859,7 @@ function renderHome(c,view){
   };
   view.innerHTML=`
     <section class="dash">
+      <button class="backbtn allc" data-all="1">← All courses</button>
       <div class="pbar" aria-label="Progress"><span class="pb-l">Exam ready <strong>${s.total}%</strong></span><span class="pb-track"><span style="width:${s.total}%"></span></span><span class="pb-d">Notes ${s.ch}/${c.chapters.length} · Questions ${s.made}/${c.questions.length} · Flashcards ${s.fc}/${c.flashcards.length}</span></div>
       <div class="eyebrow">${esc(c.code)} · ${examLine(c.code)}</div>
       <h2>${esc(c.course)}</h2>
@@ -849,8 +867,17 @@ function renderHome(c,view){
       ${navOf(c).filter(g=>g.group).map(g=>`<h3 class="tgrp">${esc(g.group)}</h3><div class="mgrid">${g.items.filter(i=>!i.hide).map(card).join('')}</div>`).join('')}
     </section>`;
 }
+function renderPicker(){
+  document.documentElement.classList.add('picking');
+  const app=document.getElementById('app'); app.className='wrap'; delete app.dataset.course; app.dataset.mode='pick';
+  const E=(DATA.exams&&DATA.exams.exams)||{};
+  app.innerHTML=`<div class="shell pick"><h2 class="pickh">Choose a course</h2><div class="pgrid">${COURSES.map(c=>{const st=stats(c), e=E[c.code]||{}; const d=e.date?new Date(e.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):''; return `<button class="pcard" data-course="${c.code}" data-pick="${c.code}"><span class="pc">${esc(c.code)}</span><span class="pn">${esc(c.course)}</span><span class="pd">${esc(d)}${e.time?' · '+esc(e.time):''}</span><span class="pp"><span class="pb-track"><span style="width:${st.total}%"></span></span>${st.total}% ready</span></button>`}).join('')}</div></div>`;
+  app.onclick=e=>{const b=e.target.closest('[data-pick]'); if(!b) return; state.course=b.dataset.pick; store.set('course',state.course); state.mode='home'; store.set('mode2','home'); try{history.replaceState(null,'','#'+state.course.toLowerCase())}catch(_){} render(); window.scrollTo({top:0})};
+}
 function render(){
   renderTabs();
+  if(!state.course){ renderPicker(); measure(); return }
+  document.documentElement.classList.remove('picking');
   if(typeof tutorRender==='function'){TUT.chapter=null;TUT.focus='';setTimeout(tutorRender,0)}
   const c=COURSES.find(x=>x.code===state.course);
   const modes=modesFor(c);
@@ -864,6 +891,7 @@ function render(){
     <p class="foot">Summarised from the Canvas slides, practice material and course outlines. For personal use only. When in doubt, the slides and the book take precedence.</p>
   </div>`;
   app.onclick=(e=>{
+    if(e.target.closest('[data-all]')){ state.course=null; try{history.replaceState(null,'',location.pathname)}catch(_){} render(); window.scrollTo({top:0}); return }
     const sb=e.target.closest('[data-sub]'); if(sb){ const s=(window.__NAVSUB||{})[sb.dataset.sub]; if(s) setMode(s.mode,s.set); return }
     const nb=e.target.closest('[data-nav]'); if(nb){ e.preventDefault(); setMode(nb.dataset.nav) }
   });
