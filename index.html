@@ -605,6 +605,14 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .plaintext table{border-collapse:collapse;width:100%;font-size:.92rem;margin:8px 0;display:block;overflow-x:auto}
 .plaintext th,.plaintext td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}
 .plaintext th{font-weight:600;background:#f6f6f6}
+.lecs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px;padding-bottom:14px;border-bottom:1px solid #ddd}
+.lecs button{border:1px solid #d6d6d6;background:#fff;color:#333;border-radius:8px;padding:6px 11px;font:inherit;font-size:.86rem;cursor:pointer}
+.lecs button[aria-current="true"]{background:#111;border-color:#111;color:#fff}
+@media (hover:hover){.lecs button:hover{border-color:#111}}
+.secbody h2{border-top:0;margin-top:14px;padding-top:0}
+.secnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid #ddd}
+.secnav button{border:1px solid #d6d6d6;background:#fff;color:#111;border-radius:8px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left}
+@media (pointer:coarse){.lecs button{padding:9px 12px}.secnav button{padding:11px 14px}}
 .info h4{margin:18px 0 6px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
 .info ul{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.55}
 .pdfs{margin:18px 0 0;color:var(--muted)}.pdfs a{color:var(--c);font-weight:600}
@@ -776,12 +784,31 @@ function renderInfo(c,view){
   const p=(DATA.exams&&DATA.exams.practical&&DATA.exams.practical[c.code])||'';
   view.innerHTML=`<article class="plain info"><h3>${esc(c.course)}: practical exam info</h3>${p}</article>`;
 }
-function renderSam(c,view){
-  view.innerHTML=`<article class="plaintext"><h1>${esc(c.course)}: summary</h1>${c.kort||''}</article>`;
+function samSections(html){
+  const parts=String(html||'').split(/(?=<h2[\s>])/);
+  const intro=parts[0].startsWith('<h2')?'':parts.shift();
+  return {intro, secs:parts.map(p=>({title:(p.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)||['',''])[1].replace(/<[^>]+>/g,''), html:p}))};
 }
+function samView(c,view,html,key,title){
+  const {intro,secs}=samSections(html);
+  let cur=Math.min(store.get(key,0),secs.length-1);
+  function draw(top){
+    const sec=secs[cur], prev=secs[cur-1], next=secs[cur+1];
+    view.innerHTML=`<article class="plaintext">
+      <h1>${esc(c.course)}: ${title}</h1>${intro}
+      <nav class="lecs" aria-label="Lectures">${secs.map((x,i)=>`<button data-sec="${i}" aria-current="${i===cur}">${esc(x.title)}</button>`).join('')}</nav>
+      <div class="secbody">${sec?sec.html:''}</div>
+      <div class="secnav">${prev?`<button data-sec="${cur-1}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button data-sec="${cur+1}">${esc(next.title)} →</button>`:''}</div>
+    </article>`;
+    if(top){ const l=view.querySelector('.secbody'); if(l) toEl(l) }
+  }
+  view.onclick=e=>{const b=e.target.closest('[data-sec]'); if(!b) return; cur=+b.dataset.sec; store.set(key,cur); draw(true)};
+  draw(false);
+}
+function renderSam(c,view){ samView(c,view,c.kort,'samsec:'+c.code,'summary') }
 function renderSamv(c,view){
   const plat=h=>String(h||'').replace(/<div class="(def|ex|ex case|warn|exam)">([\s\S]*?)<\/div>/g,'<p>$2</p>').replace(/<div class="model">([\s\S]*?)<\/div>/g,'<div>$1</div>').replace(/<h4>/g,'<h3>').replace(/<\/h4>/g,'</h3>');
-  view.innerHTML=`<article class="plaintext"><h1>${esc(c.course)}: full summary</h1>${c.chapters.map(ch=>`<h2>${esc(ch.title)}</h2>${ch.must_know&&ch.must_know.length?'<h3>Must know</h3><ul>'+ch.must_know.map(m=>'<li>'+m+'</li>').join('')+'</ul>':''}${plat(ch.html)}`).join('')}</article>`;
+  samView(c,view,c.chapters.map(ch=>`<h2>${esc(ch.title)}</h2>${ch.must_know&&ch.must_know.length?'<h3>Must know</h3><ul>'+ch.must_know.map(m=>'<li>'+m+'</li>').join('')+'</ul>':''}${plat(ch.html)}`).join(''),'samvsec:'+c.code,'full summary');
 }
 function renderTips(c,view){
   view.innerHTML=`<article class="plain"><h3>Exam tips</h3><ul class="tiplist">${(c.tips||[]).map(t=>`<li>${t}</li>`).join('')}</ul></article>`;
