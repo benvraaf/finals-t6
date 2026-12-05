@@ -591,7 +591,18 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .pb-track{flex:0 1 160px;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
 .pb-track span{display:block;height:100%;background:var(--c);border-radius:4px}
 .tgrp{margin:20px 0 0;font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.mcard{display:flex!important;align-items:center;gap:16px;min-height:104px;padding:20px 22px!important}
+.mcard .mi{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c)}
+.mcard .mi .ico{transform:scale(1.35)}
+.mcard .mt{flex:1;min-width:0;display:grid;gap:3px}
+.mcard .mt .t{font-size:1.15rem;font-weight:700;color:var(--fg)}
+.mcard .mt .d{font-size:.88rem;color:var(--muted);font-weight:400}
+.mcard .mt .d .n{font-family:var(--f-mono);font-size:.8rem}
+.mcard .mt .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard>.n{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.mcard>.go{color:var(--muted);font-size:1.1rem;transition:transform .15s}
+@media (hover:hover){.mcard:hover>.go{transform:translateX(3px);color:var(--c)}}
 .mcard{display:block;width:100%;padding:0;font:inherit;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;text-decoration:none;color:var(--fg)}
 .mh{display:flex;align-items:center;gap:10px;width:100%;padding:15px 16px;border:0;background:none;color:var(--fg);font:inherit;font-weight:650;font-size:1rem;text-align:left;cursor:pointer}
 .mh .ico{color:var(--c)}.mh .t{flex:1}.mh .n{font-family:var(--f-mono);font-size:.75rem;color:var(--muted);font-weight:400}
@@ -625,7 +636,8 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .pdfs{margin:18px 0 0;color:var(--muted)}.pdfs a{color:var(--c);font-weight:600}
 .tiplist{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.55}
 @media (max-width:1024px),(pointer:coarse){.crumb{position:sticky;top:var(--hh,56px);z-index:6;background:var(--bg);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}}
-@media (max-width:640px){.mgrid{grid-template-columns:minmax(0,1fr)}.shell{padding-top:14px}}
+@media (max-width:560px){.top-in .brand .count,.top-in .brand .sync{display:none}.top-in .brand h1{white-space:nowrap}.top-in .brand{flex:none}.top-in .ctabs{min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.top-in .ctab{flex:none;padding-inline:10px}.top-in .ctab .pct{display:none}}
+@media (max-width:640px){.mgrid{grid-template-columns:minmax(0,1fr)}.mcard{min-height:88px;padding:16px 18px!important}.shell{padding-top:14px}}
 @media print{.crumb{display:none!important}}
 </style>
 
@@ -781,7 +793,7 @@ function navOf(c){
       ...(has('tst')?[{k:'tst',label:'Practice exams',n:cnt('tst'),ico:'exa',sub:(c.exams||[]).map(ex=>({label:ex.title,mode:'tst',set:()=>{NAV_AFTER=ex.title},on:()=>false}))}]:[]),
     ]},
     {group:'Exam prep',items:[
-      {k:'info',label:'Exam info: what is allowed',ico:'check'},
+      {k:'info',label:'Exam info',ico:'check'},
       ...(has('sheet')?[{k:'sheet',label:'Last-minute sheet',n:cnt('sheet'),ico:'bulb'}]:[]),
       ...((c.tips||[]).length?[{k:'tips',label:'Exam tips',n:c.tips.length,ico:'bulb',hide:true}]:[]),
     ]},
@@ -825,7 +837,8 @@ function renderHome(c,view){
   let id=0; const SUBS={}; window.__NAVSUB=SUBS;
   const card=it=>{
     if(it.href) return `<a class="mcard" href="${it.href}" target="_blank" rel="noopener"><span class="mh">${ICO(it.ico)}<span class="t">${esc(it.label)}</span><span class="n">PDF</span></span></a>`;
-    return `<button class="mcard" data-nav="${it.k}"><span class="mh">${ICO(it.ico)}<span class="t">${esc(it.label)}</span>${it.n?`<span class="n">${it.n}</span>`:''}<span class="go" aria-hidden="true">→</span></span></button>`;
+    const DESC={sl:'Key concepts, one slide at a time',sum:'Full notes per lecture',ex:'Examples from class and practice',form:'Every formula, with what is on the sheet',sam:'Plain text, per lecture',quiz:'Questions per lecture, with explanations',fc:'Spaced repetition per lecture',tst:'Timed mock exams with grading',info:'Date, format, what you may bring',sheet:'Everything on one page, plus exam tips'};
+    return `<button class="mcard" data-nav="${it.k}"><span class="mi">${ICO(it.ico)}</span><span class="mt"><span class="t">${esc(it.label)}</span><span class="d">${it.n?`<span class="n">${it.n}</span> · `:''}${DESC[it.k]||''}</span></span><span class="go" aria-hidden="true">→</span></button>`;
   };
   view.innerHTML=`
     <section class="dash">
