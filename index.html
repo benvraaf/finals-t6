@@ -375,7 +375,14 @@ button.introbtn{border:0;font:inherit;font-weight:600;cursor:pointer}
 .chap-h .sess{font-size:.78rem;color:var(--c);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .donebtn{display:flex;gap:8px;align-items:center;border:1.5px solid var(--c);color:var(--c);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.88rem;font-weight:600}
 .donebtn[aria-pressed="true"]{background:var(--c);color:var(--surface)}
-.must{background:var(--mark);color:var(--mark-fg);border-radius:12px;padding:16px 20px;margin-bottom:30px}
+.must{background:var(--mark);color:var(--mark-fg);border-radius:12px;padding:12px 20px;margin-bottom:24px}
+details.must>summary{list-style:none;cursor:pointer;display:flex;align-items:center}
+details.must>summary::-webkit-details-marker{display:none}
+details.must>summary h4{margin:0;flex:1;display:flex;align-items:center;gap:8px}
+details.must>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+details.must[open]>summary::after{transform:rotate(-135deg)}
+details.must[open]>summary{margin-bottom:10px}
+.must .mcount{font-family:var(--f-mono);font-size:.75rem;opacity:.7;font-weight:400}
 .must h4{display:flex;gap:8px;align-items:center;font-size:.82rem;text-transform:uppercase;letter-spacing:.09em;margin-bottom:10px}
 .must ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .must li{display:flex;gap:10px;align-items:flex-start;font-weight:500}
@@ -610,14 +617,6 @@ body{-webkit-tap-highlight-color:color-mix(in srgb,var(--ink) 10%,transparent)}
 .lecs button[aria-current="true"]{background:#111;border-color:#111;color:#fff}
 @media (hover:hover){.lecs button:hover{border-color:#111}}
 .secbody h2{border-top:0;margin-top:14px;padding-top:0}
-.foldall{display:block;margin:4px 0 10px;border:1px solid #d6d6d6;background:#fff;color:#333;border-radius:8px;padding:6px 11px;font:inherit;font-size:.85rem;cursor:pointer}
-details.fold{border-bottom:1px solid #e6e6e6}
-details.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 2px;font-weight:600;cursor:pointer;color:#111}
-details.fold>summary::-webkit-details-marker{display:none}
-details.fold>summary::before{content:"";flex:none;width:7px;height:7px;border-right:1.8px solid #555;border-bottom:1.8px solid #555;transform:rotate(-45deg);transition:transform .15s;margin-left:2px}
-details.fold[open]>summary::before{transform:rotate(45deg)}
-details.fold[open]{padding-bottom:10px}
-@media (hover:hover){details.fold>summary:hover{color:var(--c)}}
 .secnav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid #ddd}
 .secnav button{border:1px solid #d6d6d6;background:#fff;color:#111;border-radius:8px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer;text-align:left}
 @media (pointer:coarse){.lecs button{padding:9px 12px}.secnav button{padding:11px 14px}}
@@ -808,21 +807,6 @@ function samView(c,view,html,key,title){
       <div class="secbody">${sec?sec.html:''}</div>
       <div class="secnav">${prev?`<button data-sec="${cur-1}">← ${esc(prev.title)}</button>`:'<span></span>'}${next?`<button data-sec="${cur+1}">${esc(next.title)} →</button>`:''}</div>
     </article>`;
-    const body=view.querySelector('.secbody');
-    if(body){
-      [...body.querySelectorAll(':scope > h3')].forEach(h=>{
-        const d=document.createElement('details'); d.className='fold';
-        const su=document.createElement('summary'); su.innerHTML=h.innerHTML; d.appendChild(su);
-        let n=h.nextSibling; while(n&&!(n.nodeType===1&&/^H[23]$/.test(n.tagName))){const x=n.nextSibling; d.appendChild(n); n=x}
-        h.replaceWith(d);
-      });
-      const folds=body.querySelectorAll('details.fold');
-      if(folds.length){
-        const tb=document.createElement('button'); tb.className='foldall'; tb.textContent='Expand all';
-        tb.onclick=()=>{const open=[...folds].some(f=>!f.open); folds.forEach(f=>f.open=open); tb.textContent=open?'Collapse all':'Expand all'};
-        const h2=body.querySelector('h2'); (h2||body.firstChild)&&body.insertBefore(tb,h2?h2.nextSibling:body.firstChild);
-      }
-    }
     if(top){ const l=view.querySelector('.secbody'); if(l) toEl(l) }
   }
   view.onclick=e=>{const b=e.target.closest('[data-sec]'); if(!b) return; cur=+b.dataset.sec; store.set(key,cur); draw(true)};
@@ -891,7 +875,7 @@ function renderSum(c,view){
       <article class="chap" id="chap">
         <div class="chap-h"><div><div class="sess">${esc(ch.session||'')} · ${i+1} of ${chs.length}</div><h3>${esc(ch.title)}</h3></div>
           <button class="donebtn" data-done="${ch.id}" aria-pressed="${done.has(ch.id)}">${ICO('check')}${done.has(ch.id)?'Mastered':'Mark as learned'}</button></div>
-        ${ch.must_know&&ch.must_know.length?`<div class="must"><h4>${ICO('star')}Must know</h4><ul>${ch.must_know.map(m=>`<li><span>${m}</span></li>`).join('')}</ul></div>`:''}
+        ${ch.must_know&&ch.must_know.length?`<details class="must"><summary><h4>${ICO('star')}Must know <span class="mcount">${ch.must_know.length}</span></h4></summary><ul>${ch.must_know.map(m=>`<li><span>${m}</span></li>`).join('')}</ul></details>`:''}
         <div class="legend" aria-hidden="true"><span style="color:var(--def)">${ICO('def')}Definition</span><span style="color:var(--mod)">${ICO('mod')}Model</span><span style="color:var(--exm)">${ICO('exm')}Example</span><span style="color:var(--wrn)">${ICO('wrn')}Pitfall</span><span style="color:var(--exa)">${ICO('exa')}Exam angle</span></div>
         <div class="prose">${wrapTables(ch.html)}</div>
         <div class="pager">
